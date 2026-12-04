@@ -1,6 +1,13 @@
+# 一条流水线 + 一个并行 stage：同一 stage 的并行 job 在任一失败时会立即取消其余 job，
+# 因此某个平台失败后不会继续为其他平台烧核时（已实测兄弟 job 被取消）。
+#
+# One pipeline with one parallel stage: a failing job cancels its siblings, so a broken
+# platform does not keep the other platforms running.
+#
+# 构建逻辑全部集中在 scripts/ci，job 只负责安装本平台依赖并运行本平台验证。
 main:
   push:
-    - name: jvm-linux-x64
+    - name: verify
       runner:
         tags: cnb:arch:amd64
       docker:
@@ -9,66 +16,18 @@ main:
           - /root/.gradle/caches:copy-on-write
           - /root/.gradle/wrapper:copy-on-write
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare jvm
-        - name: Build JNI and run JVM tests
-          script: bash scripts/ci/build.sh jvm
-
-    - name: native-linux-x64
-      runner:
-        tags: cnb:arch:amd64
-      docker:
-        image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
-      stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare linuxX64
-        - name: Build and run Kotlin Native tests
-          script: bash scripts/ci/build.sh linuxX64
-
-    - name: android
-      runner:
-        tags: cnb:arch:amd64
-      docker:
-        image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
-      stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare android
-        - name: Build Android library and verify JNI ABIs
-          script: bash scripts/ci/build.sh android
-
-    - name: windows-x64
-      runner:
-        tags: cnb:arch:amd64
-      docker:
-        image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
-      stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare mingwX64
-        - name: Build Windows JNI and link Native tests
-          script: bash scripts/ci/windows.sh
-
-    - name: ohos-arm64
-      runner:
-        tags: cnb:arch:amd64
-      docker:
-        image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
-      stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare ohosArm64
-        - name: Build OHOS Native library and link tests
-          script: bash scripts/ci/ohos.sh
+        - name: verify platforms
+          jobs:
+            jvm-linux-x64:
+              script: bash scripts/ci/build.sh prepare jvm && bash scripts/ci/build.sh jvm
+            native-linux-x64:
+              script: bash scripts/ci/build.sh prepare linuxX64 && bash scripts/ci/build.sh linuxX64
+            android:
+              script: bash scripts/ci/build.sh prepare android && bash scripts/ci/build.sh android
+            windows-x64:
+              script: bash scripts/ci/build.sh prepare mingwX64 && bash scripts/ci/windows.sh
+            ohos-arm64:
+              script: bash scripts/ci/build.sh prepare ohosArm64 && bash scripts/ci/ohos.sh
 
   api_trigger_release_check:
     - name: release-check
