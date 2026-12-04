@@ -54,9 +54,15 @@ provision_native_toolchain() {
             archive="$cached_archive"
         else
             printf '\n==> Download Kotlin/Native %s official GitHub release\n' "$kotlin_version"
-            if ! download_github_release "https://github.com/JetBrains/kotlin/releases/download/v$kotlin_version/$compiler_name.tar.gz" "$archive"; then
-                printf '\n==> GitHub transfer unavailable; retry from Maven Central\n'
-                download "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/$kotlin_version/kotlin-native-prebuilt-$kotlin_version-linux-x86_64.tar.gz" "$archive"
+            if ! download_github_release "https://github.com/JetBrains/kotlin/releases/download/v$kotlin_version/$compiler_name.tar.gz" "$archive" || \
+                ! printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict --status; then
+                printf '\n==> GitHub transfer or checksum failed; retry from Tencent Maven mirror\n'
+                local maven_path="org/jetbrains/kotlin/kotlin-native-prebuilt/$kotlin_version/kotlin-native-prebuilt-$kotlin_version-linux-x86_64.tar.gz"
+                if ! download "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/$maven_path" "$archive" || \
+                    ! printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict --status; then
+                    printf '\n==> Tencent Maven mirror transfer or checksum failed; retry from Maven Central\n'
+                    download "https://repo.maven.apache.org/maven2/$maven_path" "$archive"
+                fi
             fi
             printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict
             local cache_temp=''

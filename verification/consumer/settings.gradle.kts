@@ -1,7 +1,6 @@
 pluginManagement {
     repositories {
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
-        maven("https://maven.aliyun.com/repository/public")
+        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -17,7 +16,7 @@ dependencyResolutionManagement {
             forRepository { maven { url = uri(verificationRepo) } }
             filter { includeGroup("com.zxhhyj") }
         }
-        maven("https://maven.aliyun.com/repository/public")
+        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
         mavenCentral()
     }
 }
