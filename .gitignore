@@ -1,0 +1,26 @@
+# Gradle and Kotlin
+.gradle/
+.gradle-home/
+build/
+build-gradle/
+.kotlin/
+.konan/
+konan/
+
+# Native build outputs
+.cxx/
+.externalNativeBuild/
+*.a
+*.so
+*.dll
+*.dylib
+hs_err_pid*.log
+*.hprof
+core.*
+
+# IDE and local configuration
+.idea/
+*.iml
+local.properties
+
+.DS_Store
