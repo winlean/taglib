@@ -3,6 +3,7 @@ main:
     - name: jvm-linux-x64
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -17,6 +18,7 @@ main:
     - name: native-linux-x64
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -31,6 +33,7 @@ main:
     - name: android
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -45,6 +48,7 @@ main:
     - name: windows-x64
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -59,6 +63,7 @@ main:
     - name: ohos-arm64
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -74,6 +79,7 @@ main:
     - name: release-check
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
@@ -90,6 +96,7 @@ main:
     - name: maven-release
       runner:
         tags: cnb:arch:amd64
+        cpus: 4
       docker:
         image: eclipse-temurin:21-jdk-noble
         volumes:
