@@ -16,14 +16,10 @@ main:
           script: bash scripts/ci/build.sh jvm
 
     - name: native-linux-x64
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare linuxX64
@@ -31,14 +27,10 @@ main:
           script: bash scripts/ci/build.sh linuxX64
 
     - name: android
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare android
@@ -46,14 +38,10 @@ main:
           script: bash scripts/ci/build.sh android
 
     - name: windows-x64
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare mingwX64
@@ -61,14 +49,10 @@ main:
           script: bash scripts/ci/windows.sh
 
     - name: ohos-arm64
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare ohosArm64
@@ -82,14 +66,10 @@ main:
 
   api_trigger_release_check:
     - name: release-check
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare release
@@ -99,14 +79,10 @@ main:
 "v*":
   tag_push:
     - name: maven-release
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare release
