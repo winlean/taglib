@@ -1,6 +1,7 @@
 main:
   push:
-    - name: jvm-linux-x64
+    - &smoke
+      name: jvm-linux-x64
       runner:
         tags: cnb:arch:amd64
         cpus: 4
@@ -74,6 +75,11 @@ main:
           script: bash scripts/ci/build.sh prepare ohosArm64
         - name: Build OHOS Native library and link tests
           script: bash scripts/ci/ohos.sh
+
+  # 手工触发：只跑最小链路（JVM），用于确认环境与依赖可用。
+  # Manual trigger: minimal JVM pipeline to confirm the environment and dependencies.
+  api_trigger_smoke:
+    - *smoke
 
   api_trigger_release_check:
     - name: release-check
