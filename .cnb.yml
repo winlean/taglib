@@ -7,7 +7,7 @@ main:
       name: jvm-linux-x64
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -18,7 +18,7 @@ main:
     - name: native-linux-x64
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -29,7 +29,7 @@ main:
     - name: android
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -40,7 +40,7 @@ main:
     - name: windows-x64
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -51,7 +51,7 @@ main:
     - name: ohos-arm64
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -68,7 +68,7 @@ main:
     - name: release-check
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
@@ -81,7 +81,7 @@ main:
     - name: maven-release
       runner: !reference [.cnb-runner-medium]
       docker:
-        image: eclipse-temurin:21-jdk-noble
+        image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
