@@ -1,15 +1,14 @@
+include:
+  - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/java.yml
+
 main:
   push:
     - &smoke
       name: jvm-linux-x64
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 4
+      runner: !reference [.cnb-runner-medium]
       docker:
         image: eclipse-temurin:21-jdk-noble
-        volumes:
-          - /root/.gradle/caches:copy-on-write
-          - /root/.gradle/wrapper:copy-on-write
+        volumes: !reference [.cnb-cache-volumes]
       stages:
         - name: Prepare
           script: bash scripts/ci/build.sh prepare jvm
