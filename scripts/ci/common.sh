@@ -29,7 +29,7 @@ download_github_release() {
 }
 
 gradle() {
-    ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 -Pkotlin.user.home="$root/build/kotlin-tooling" "$@"
+    "${CI_GRADLE:-$root/gradlew}" --no-daemon --console=plain --stacktrace --max-workers="${GRADLE_MAX_WORKERS:-2}" -Pkotlin.user.home="$root/build/kotlin-tooling" "$@"
 }
 
 provision_native_toolchain() {
@@ -39,6 +39,10 @@ provision_native_toolchain() {
     if [[ -n "${KOTLIN_NATIVE_HOME:-}" ]]; then
         compiler_home=$(realpath -- "$KOTLIN_NATIVE_HOME")
         export KONAN_DATA_DIR="${KONAN_DATA_DIR:-$HOME/.konan}"
+    elif [[ -n "${CI_NATIVE_DATA_DIR:-}" ]]; then
+        compiler_home=$(realpath -- "$CI_NATIVE_DATA_DIR/$compiler_name")
+        KONAN_DATA_DIR=$(realpath -- "$CI_NATIVE_DATA_DIR")
+        export KONAN_DATA_DIR
     else
         case "$kotlin_version" in
             2.4.21) compiler_sha256=4935d8c8da90a2d2a8ff51da7d2c264c0d6026e1d35a8f169e218d9209965678 ;;

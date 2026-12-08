@@ -1,78 +1,119 @@
 include:
   - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/java.yml
+  - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/maven.yml
+  - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/android.yml
+  - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/native.yml
+  - https://cnb.cool/zxhhyj.com/ci-templates/-/blob/main/ohos.yml
+
+.taglib-env: &baseEnv
+  GRADLE_USER_HOME: !reference [.cnb-gradle-user-home]
+  CI_GRADLE: !reference [.cnb-gradle-command]
+  CI_MAVEN_PUBLIC_URL: !reference [.cnb-maven-public-url]
+  GRADLE_MAX_WORKERS: "2"
+  CI_GIT_SUBMODULES: "true"
+  CI_NATIVE_DATA_DIR: !reference [.cnb-native-data-dir]
+  CI_OHOS_DATA_DIR: !reference [.cnb-ohos-data-dir]
+  CI_WINDOWS_JNI_DIR: !reference [.cnb-windows-jni-dir]
+
+.taglib-android-env: &androidEnv
+  <<: *baseEnv
+  ANDROID_HOME: !reference [.cnb-android-home]
+  CI_ANDROID_NDK_KEY: androidNdk
+  CI_ANDROID_CMAKE_KEY: androidCmake
 
 main:
   push:
     - &smoke
       name: jvm-linux-x64
       runner: !reference [.cnb-runner-medium]
-      docker:
+      env:
+        <<: *baseEnv
+        CI_APT_PACKAGES: cmake make libstdc++6 zlib1g
+      docker: &docker
         image: !reference [.cnb-image-jdk25]
         volumes: !reference [.cnb-cache-volumes]
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare jvm
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-native]
         - name: Build JNI and run JVM tests
           script: bash scripts/ci/build.sh jvm
 
     - name: native-linux-x64
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env:
+        <<: *baseEnv
+        CI_APT_PACKAGES: cmake make libstdc++6 libcrypt1 zlib1g
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare linuxX64
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-native]
         - name: Build and run Kotlin Native tests
           script: bash scripts/ci/build.sh linuxX64
 
     - name: android
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env: *androidEnv
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare android
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-android]
         - name: Build Android library and verify JNI ABIs
           script: bash scripts/ci/build.sh android
 
     - name: windows-x64
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env:
+        <<: *baseEnv
+        CI_APT_PACKAGES: cmake make binutils libstdc++6 zlib1g
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare mingwX64
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-native]
+        - !reference [.cnb-prepare-windows-jni]
         - name: Build Windows JNI and link Native tests
           script: bash scripts/ci/windows.sh
 
     - name: ohos-arm64
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env:
+        <<: *baseEnv
+        CI_APT_PACKAGES: cmake ninja-build binutils libstdc++6 libatomic1 zlib1g
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare ohosArm64
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-ohos]
         - name: Build OHOS Native library and link tests
           script: bash scripts/ci/ohos.sh
 
-  # 手工触发：只跑最小链路（JVM），用于确认环境与依赖可用。
-  # Manual trigger: minimal JVM pipeline to confirm the environment and dependencies.
   api_trigger_smoke:
     - *smoke
 
   api_trigger_release_check:
     - name: release-check
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env: &releaseEnv
+        <<: *androidEnv
+        CI_APT_PACKAGES: cmake make ninja-build binutils libstdc++6 libatomic1 libcrypt1 zlib1g
+        MAVEN_REPO_URL: !reference [.cnb-maven-repo-url]
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare release
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-native]
+        - !reference [.cnb-prepare-windows-jni]
+        - !reference [.cnb-prepare-android]
+        - !reference [.cnb-prepare-ohos]
         - name: Build, stage and verify all Maven artifacts
           script: bash scripts/ci/release.sh stage 1.0.0-alpha01
 
@@ -80,11 +121,15 @@ main:
   tag_push:
     - name: maven-release
       runner: !reference [.cnb-runner-medium]
-      docker:
-        image: !reference [.cnb-image-jdk25]
-        volumes: !reference [.cnb-cache-volumes]
+      env: *releaseEnv
+      docker: *docker
       stages:
-        - name: Prepare
-          script: bash scripts/ci/build.sh prepare release
+        - !reference [.cnb-prepare-system]
+        - !reference [.cnb-prepare-gradle]
+        - !reference [.cnb-prepare-maven]
+        - !reference [.cnb-prepare-native]
+        - !reference [.cnb-prepare-windows-jni]
+        - !reference [.cnb-prepare-android]
+        - !reference [.cnb-prepare-ohos]
         - name: Build, verify and publish Maven release
           script: bash scripts/ci/release.sh publish

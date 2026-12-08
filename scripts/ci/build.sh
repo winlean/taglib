@@ -71,7 +71,24 @@ verify_linux() {
 }
 
 install_android_sdk() {
-    local sdkmanager archive
+    local sdkmanager archive compile_sdk build_tools ndk cmake
+    compile_sdk=$(version androidCompileSdk)
+    build_tools=$(version androidBuildTools)
+    ndk=$(version androidNdk)
+    cmake=$(version androidCmake)
+    if [[ -n "${ANDROID_HOME:-}" && \
+        -s "$ANDROID_HOME/platforms/android-$compile_sdk.0/android.jar" && \
+        -x "$ANDROID_HOME/build-tools/$build_tools/aapt2" && \
+        -x "$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" && \
+        -x "$ANDROID_HOME/cmake/$cmake/bin/cmake" ]]; then
+        export ANDROID_SDK_ROOT="$ANDROID_HOME"
+        printf 'Reusing Android SDK at %s\n' "$ANDROID_HOME"
+        return
+    fi
+    if [[ -n "${CNB_EVENT:-}" ]]; then
+        printf 'Prepared Android SDK is incomplete at %s; run the shared Android preparation stage\n' "${ANDROID_HOME:-<unset>}" >&2
+        return 1
+    fi
     export ANDROID_HOME="$scratch/android-sdk"
     export ANDROID_SDK_ROOT="$ANDROID_HOME"
     archive="$scratch/android-command-line-tools.zip"
@@ -84,9 +101,9 @@ install_android_sdk() {
     sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
     (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses)
     "$sdkmanager" --sdk_root="$ANDROID_HOME" --install \
-        "platforms;android-$(version androidCompileSdk).0" \
-        "build-tools;$(version androidBuildTools)" \
-        "ndk;$(version androidNdk)" "cmake;$(version androidCmake)"
+        "platforms;android-$compile_sdk.0" \
+        "build-tools;$build_tools" \
+        "ndk;$ndk" "cmake;$cmake"
 }
 
 verify_android() {

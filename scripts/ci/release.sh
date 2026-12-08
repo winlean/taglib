@@ -2,7 +2,11 @@
 source "$(dirname -- "${BASH_SOURCE[0]}")/build.sh"
 
 mode=${1:-}
-registry='https://maven.cnb.cool/zxhhyj.com/maven/-/packages/'
+registry=${MAVEN_REPO_URL-https://maven.cnb.cool/zxhhyj.com/maven/-/packages/}
+[[ "$registry" == 'https://maven.cnb.cool/zxhhyj.com/maven/-/packages/' ]] || {
+    printf 'Unexpected Maven release repository\n' >&2
+    exit 1
+}
 case "$mode" in
     stage)
         release_version=${2:-1.0.0-alpha01}
@@ -73,7 +77,7 @@ gradle "${root_args[@]}" :verifyJvmNativeResources :jvmTest :linuxX64Test :linkD
     :jni-android:publishReleasePublicationToStagingRepository :publishAllPublicationsToStagingRepository
 
 printf '\n==> Stage OHOS forked Kotlin Maven publications\n'
-ohos_data="$scratch/ohos-konan"
+ohos_data="${CI_OHOS_DATA_DIR:-$scratch/ohos-konan}"
 (env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash scripts/ci/ohos.sh \
     "-PtaglibVersion=$release_version" "-PstagingRepoUrl=$staging_url" :publishAllPublicationsToStagingRepository)
 ohos_home="$ohos_data/kotlin-native-prebuilt-linux-x86_64-$(awk -F '"' '/^kotlin[[:space:]]*=/{print $2}' ohos/gradle/libs.versions.toml)"

@@ -11,12 +11,16 @@ esac
 
 scratch=$(mktemp -d /tmp/taglib-ohos.XXXXXXXX)
 trap 'rm -rf -- "${scratch:?}"' EXIT
+prepared=false
 if [[ -n "${KOTLIN_NATIVE_HOME:-}" ]]; then
     export KONAN_DATA_DIR="${KONAN_DATA_DIR:-$HOME/.konan}"
+elif [[ -n "${CI_OHOS_DATA_DIR:-}" ]]; then
+    export KONAN_DATA_DIR="$CI_OHOS_DATA_DIR"
+    prepared=true
 else
     export KONAN_DATA_DIR="${KONAN_DATA_DIR:-$scratch/konan-data}"
 fi
-mkdir -p "$KONAN_DATA_DIR/dependencies/cache"
+if ! $prepared; then mkdir -p "$KONAN_DATA_DIR/dependencies/cache"; fi
 KONAN_DATA_DIR=$(realpath -- "$KONAN_DATA_DIR")
 
 fetch_checked() {
@@ -34,7 +38,12 @@ if [[ -n "${KOTLIN_NATIVE_HOME:-}" ]]; then
     compiler_home=$(realpath -- "$KOTLIN_NATIVE_HOME")
 else
     compiler_home="$KONAN_DATA_DIR/$compiler_name"
-    if [[ ! -x "$compiler_home/bin/cinterop" ]]; then
+    if $prepared; then
+        if [[ ! -x "$compiler_home/bin/cinterop" || ! -f "$compiler_home/.cnb-sha256" ]] || [[ $(< "$compiler_home/.cnb-sha256") != "$compiler_sha256" ]]; then
+            printf 'Prepared OHOS compiler is missing or invalid at %s\n' "$compiler_home" >&2
+            exit 1
+        fi
+    elif [[ ! -x "$compiler_home/bin/cinterop" ]]; then
         archive="$scratch/$compiler_name.tar.gz"
         fetch_checked "$cpf/maven-public/org/jetbrains/kotlin/kotlin-native-prebuilt/$fork_version/kotlin-native-prebuilt-$fork_version-linux-x86_64.tar.gz" \
             "$compiler_sha256" "$archive"
@@ -51,10 +60,15 @@ grep -Eq '^additionalTargetSysRoot\.ohos[[:space:]]*=[[:space:]]*sysroot-hms-26\
 fetch_dependency() {
     local name=$1 relative=$2 checksum=$3
     if [[ -d "$KONAN_DATA_DIR/dependencies/$name" ]] && \
-        grep -Fxq "$name" "$KONAN_DATA_DIR/dependencies/.extracted"; then
+        grep -Fxq "$name" "$KONAN_DATA_DIR/dependencies/.extracted" 2>/dev/null; then
         return
     fi
     local archive="$KONAN_DATA_DIR/dependencies/cache/$name.tar.gz"
+    if $prepared; then
+        # The shared preparation stage has already verified the archive checksum.
+        [[ -s "$archive" ]] || { printf 'Prepared OHOS dependency is missing: %s\n' "$name" >&2; return 1; }
+        return
+    fi
     if [[ ! -f "$archive" ]]; then
         fetch_checked "$cpf/file-storage/$relative" "$checksum" "$scratch/$name.tar.gz"
         mv -- "$scratch/$name.tar.gz" "$archive"
