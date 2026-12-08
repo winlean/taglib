@@ -9,12 +9,12 @@ import java.nio.file.Paths
  * 与 Android 共用同一份 jni.cpp，因此签名完全一致；区别只在库从哪里加载。
  * Desktop JVM binding loading taglib_bridge_jni; it shares jni.cpp with Android so the signatures match exactly.
  */
-object NativeTagLibBindings {
+public object NativeTagLibBindings {
 
     // 必须在对象初始化时就加载：external 方法一被调用就需要库已就位，
     // 懒加载会让「第一次调用」和「加载」之间产生竞态。
     // Load eagerly: any external call needs the library already mapped, and lazy loading races that first call.
-    val loadFailure: Throwable? = try {
+    public val loadFailure: Throwable? = try {
         loadNativeLibrary()
         null
     } catch (error: LinkageError) {
@@ -24,45 +24,45 @@ object NativeTagLibBindings {
     }
 
     @JvmStatic
-    external fun versionNative(): String
+    public external fun versionNative(): String
 
     @JvmStatic
-    external fun readNative(path: String?, fileName: String, bytes: ByteArray?): ByteArray?
+    public external fun readNative(path: String?, fileName: String, bytes: ByteArray?): ByteArray?
 
     @JvmStatic
-    external fun writePathNative(path: String, patchJson: String): ByteArray?
+    public external fun writePathNative(path: String, patchJson: String): ByteArray?
 
     @JvmStatic
-    external fun writeMemoryNative(fileName: String, bytes: ByteArray, patchJson: String): ByteArray?
+    public external fun writeMemoryNative(fileName: String, bytes: ByteArray, patchJson: String): ByteArray?
 
     // ---- 句柄式 API：jlong 就是官方 TagLib 的 FileRef ----
 
     @JvmStatic
-    external fun openPathHandleNative(path: String): Long
+    public external fun openPathHandleNative(path: String): Long
 
     @JvmStatic
-    external fun openMemoryHandleNative(fileName: String, bytes: ByteArray): Long
+    public external fun openMemoryHandleNative(fileName: String, bytes: ByteArray): Long
 
     @JvmStatic
-    external fun tagTextNative(handle: Long, field: Int): String?
+    public external fun tagTextNative(handle: Long, field: Int): String?
 
     @JvmStatic
-    external fun tagIntNative(handle: Long, field: Int): Int
+    public external fun tagIntNative(handle: Long, field: Int): Int
 
     @JvmStatic
-    external fun audioIntNative(handle: Long, field: Int): Int
+    public external fun audioIntNative(handle: Long, field: Int): Int
 
     @JvmStatic
-    external fun propertiesTextNative(handle: Long, key: String): String?
+    public external fun propertiesTextNative(handle: Long, key: String): String?
 
     @JvmStatic
-    external fun coverNative(handle: Long): ByteArray?
+    public external fun coverNative(handle: Long): ByteArray?
 
     @JvmStatic
-    external fun coverMimeNative(handle: Long): String?
+    public external fun coverMimeNative(handle: Long): String?
 
     @JvmStatic
-    external fun closeHandleNative(handle: Long)
+    public external fun closeHandleNative(handle: Long)
 }
 
 private fun loadNativeLibrary() {

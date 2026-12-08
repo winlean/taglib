@@ -20,8 +20,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
-actual fun createTagLibReader(): TagLibReader = NativeTagLibReader()
-actual fun createTagLibWriter(): TagLibWriter = NativeTagLibWriter()
+public actual fun createTagLibReader(): TagLibReader = NativeTagLibReader()
+public actual fun createTagLibWriter(): TagLibWriter = NativeTagLibWriter()
 
 private val nativeAvailable: Boolean by lazy {
     taglib_bridge_version()?.toKString() == TagLib.CORE_VERSION

@@ -47,6 +47,8 @@ if (withAndroid) {
 
 @OptIn(ExperimentalWasmDsl::class)
 kotlin {
+    explicitApi()
+
     if (withAndroid) {
         extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
             namespace = "com.zxhhyj.taglib"

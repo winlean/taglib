@@ -10,13 +10,13 @@ import java.io.Closeable
  * A handle over official TagLib's `FileRef`, mirroring the upstream object model: open a file, then pull
  * tag/audio/properties on demand. Sub-objects live with the file handle, so only the file needs closing.
  */
-class TagLibFile internal constructor(private var handle: Long) : Closeable {
+public class TagLibFile internal constructor(private var handle: Long) : Closeable {
 
     /** 官方 `FileRef::tag()`；文件没有标签时为 null。 */
-    val tag: TagLibTag? get() = if (isOpen) TagLibTag(this) else null
+    public val tag: TagLibTag? get() = if (isOpen) TagLibTag(this) else null
 
     /** 官方 `FileRef::audioProperties()`；无法解析音频属性时为 null。 */
-    val audioProperties: TagLibAudioProperties?
+    public val audioProperties: TagLibAudioProperties?
         get() = if (isOpen && NativeTagLibBindings.audioIntNative(handle, LENGTH_MS) != 0) {
             TagLibAudioProperties(this)
         } else {
@@ -24,16 +24,16 @@ class TagLibFile internal constructor(private var handle: Long) : Closeable {
         }
 
     /** 官方 `PropertyMap` 里的第一条值；不存在时为 null。 */
-    fun property(key: String): String? =
+    public fun property(key: String): String? =
         if (handle == 0L) null else NativeTagLibBindings.propertiesTextNative(handle, key)
 
     /** 内嵌封面字节；没有封面时为 null。 */
-    fun coverBytes(): ByteArray? = if (handle == 0L) null else NativeTagLibBindings.coverNative(handle)
+    public fun coverBytes(): ByteArray? = if (handle == 0L) null else NativeTagLibBindings.coverNative(handle)
 
     /** 内嵌封面的 MIME；没有封面时为 null。 */
-    fun coverMimeType(): String? = if (handle == 0L) null else NativeTagLibBindings.coverMimeNative(handle)
+    public fun coverMimeType(): String? = if (handle == 0L) null else NativeTagLibBindings.coverMimeNative(handle)
 
-    override fun close() {
+    public override fun close() {
         val nativeHandle = handle
         handle = 0L
         if (nativeHandle != 0L) NativeTagLibBindings.closeHandleNative(nativeHandle)
@@ -49,35 +49,35 @@ class TagLibFile internal constructor(private var handle: Long) : Closeable {
         require(handle != 0L) { "TagLib could not open this input" }
     }
 
-    companion object {
+    public companion object {
         /** 与 jni.cpp 的字段下标保持一致。 */
         internal const val LENGTH_MS = 0
 
-        fun open(path: String): TagLibFile = TagLibFile(NativeTagLibBindings.openPathHandleNative(path))
+        public fun open(path: String): TagLibFile = TagLibFile(NativeTagLibBindings.openPathHandleNative(path))
 
-        fun open(bytes: ByteArray, fileName: String): TagLibFile =
+        public fun open(bytes: ByteArray, fileName: String): TagLibFile =
             TagLibFile(NativeTagLibBindings.openMemoryHandleNative(fileName, bytes))
     }
 }
 
 /** 官方 `Tag`。 */
-class TagLibTag internal constructor(private val file: TagLibFile) {
+public class TagLibTag internal constructor(private val file: TagLibFile) {
     private val handle: Long get() = file.requireHandle()
-    val title: String? get() = NativeTagLibBindings.tagTextNative(handle, 0)
-    val artist: String? get() = NativeTagLibBindings.tagTextNative(handle, 1)
-    val album: String? get() = NativeTagLibBindings.tagTextNative(handle, 2)
-    val genre: String? get() = NativeTagLibBindings.tagTextNative(handle, 3)
-    val comment: String? get() = NativeTagLibBindings.tagTextNative(handle, 4)
-    val year: Int get() = NativeTagLibBindings.tagIntNative(handle, 0)
-    val track: Int get() = NativeTagLibBindings.tagIntNative(handle, 1)
+    public val title: String? get() = NativeTagLibBindings.tagTextNative(handle, 0)
+    public val artist: String? get() = NativeTagLibBindings.tagTextNative(handle, 1)
+    public val album: String? get() = NativeTagLibBindings.tagTextNative(handle, 2)
+    public val genre: String? get() = NativeTagLibBindings.tagTextNative(handle, 3)
+    public val comment: String? get() = NativeTagLibBindings.tagTextNative(handle, 4)
+    public val year: Int get() = NativeTagLibBindings.tagIntNative(handle, 0)
+    public val track: Int get() = NativeTagLibBindings.tagIntNative(handle, 1)
 }
 
 /** 官方 `AudioProperties`；单位与上游一致。 */
-class TagLibAudioProperties internal constructor(private val file: TagLibFile) {
+public class TagLibAudioProperties internal constructor(private val file: TagLibFile) {
     private val handle: Long get() = file.requireHandle()
-    val lengthMs: Int get() = NativeTagLibBindings.audioIntNative(handle, 0)
-    val bitrateKbps: Int get() = NativeTagLibBindings.audioIntNative(handle, 1)
-    val sampleRateHz: Int get() = NativeTagLibBindings.audioIntNative(handle, 2)
-    val channels: Int get() = NativeTagLibBindings.audioIntNative(handle, 3)
-    val bitDepth: Int get() = NativeTagLibBindings.audioIntNative(handle, 4)
+    public val lengthMs: Int get() = NativeTagLibBindings.audioIntNative(handle, 0)
+    public val bitrateKbps: Int get() = NativeTagLibBindings.audioIntNative(handle, 1)
+    public val sampleRateHz: Int get() = NativeTagLibBindings.audioIntNative(handle, 2)
+    public val channels: Int get() = NativeTagLibBindings.audioIntNative(handle, 3)
+    public val bitDepth: Int get() = NativeTagLibBindings.audioIntNative(handle, 4)
 }

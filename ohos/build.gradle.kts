@@ -75,6 +75,8 @@ val buildTagLibOhos = tasks.register<Exec>("buildTagLibOhos") {
 }
 
 kotlin {
+    explicitApi()
+
     ohosArm64 {
         compilations.getByName("main").cinterops.create("taglibbridge") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/taglib_bridge.def"))

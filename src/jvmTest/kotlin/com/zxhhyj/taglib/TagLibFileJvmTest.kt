@@ -50,7 +50,7 @@ class TagLibFileJvmTest {
 
     @Test
     fun readsTagsPropertiesLyricsAndCover() {
-        // Synthetic FLAC: one second of 44.1 kHz mono PCM silence, Vorbis tags, and a 1x1 PNG.
+        // 合成 FLAC：一秒 44.1 kHz 单声道 PCM 静音，Vorbis 标签，以及一张 1x1 PNG。 / Synthetic FLAC: one second of 44.1 kHz mono PCM silence, Vorbis tags, and a 1x1 PNG.
         val fixture = assertNotNull(javaClass.getResourceAsStream("runtime.flac"), "Missing runtime.flac fixture")
         val file = Files.createTempFile("taglib-", ".flac").toFile()
         try {

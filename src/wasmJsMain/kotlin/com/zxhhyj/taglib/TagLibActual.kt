@@ -19,6 +19,6 @@ private object UnavailableWriter : TagLibWriter {
         TagLibWriteResult.Unavailable
 }
 
-actual fun createTagLibReader(): TagLibReader = UnavailableReader
+public actual fun createTagLibReader(): TagLibReader = UnavailableReader
 
-actual fun createTagLibWriter(): TagLibWriter = UnavailableWriter
+public actual fun createTagLibWriter(): TagLibWriter = UnavailableWriter
