@@ -2,8 +2,8 @@ import java.util.Properties
 
 plugins {
     `maven-publish`
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 group = "com.zxhhyj"

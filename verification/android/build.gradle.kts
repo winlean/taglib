@@ -1,19 +1,19 @@
 import java.util.zip.ZipFile
 
 plugins {
-    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.android.application)
     // Match the producer metadata version while retaining AGP's built-in Kotlin support.
-    alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
 }
 
 android {
     namespace = "com.zxhhyj.taglib.verification"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
-    buildToolsVersion = libs.versions.androidBuildTools.get()
+    compileSdk = libs.versions.android.compile.sdk.get().toInt()
+    buildToolsVersion = libs.versions.android.build.tools.get()
     defaultConfig {
         applicationId = "com.zxhhyj.taglib.verification"
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        targetSdk = libs.versions.androidCompileSdk.get().toInt()
+        minSdk = libs.versions.android.min.sdk.get().toInt()
+        targetSdk = libs.versions.android.compile.sdk.get().toInt()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

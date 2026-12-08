@@ -18,8 +18,8 @@ include:
 .taglib-android-env: &androidEnv
   <<: *baseEnv
   ANDROID_HOME: !reference [.cnb-android-home]
-  CI_ANDROID_NDK_KEY: androidNdk
-  CI_ANDROID_CMAKE_KEY: androidCmake
+  CI_ANDROID_NDK_KEY: android-ndk
+  CI_ANDROID_CMAKE_KEY: android-cmake
 
 main:
   push:

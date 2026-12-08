@@ -72,10 +72,10 @@ verify_linux() {
 
 install_android_sdk() {
     local sdkmanager archive compile_sdk build_tools ndk cmake
-    compile_sdk=$(version androidCompileSdk)
-    build_tools=$(version androidBuildTools)
-    ndk=$(version androidNdk)
-    cmake=$(version androidCmake)
+    compile_sdk=$(version android-compile-sdk)
+    build_tools=$(version android-build-tools)
+    ndk=$(version android-ndk)
+    cmake=$(version android-cmake)
     if [[ -n "${ANDROID_HOME:-}" && \
         -s "$ANDROID_HOME/platforms/android-$compile_sdk.0/android.jar" && \
         -x "$ANDROID_HOME/build-tools/$build_tools/aapt2" && \

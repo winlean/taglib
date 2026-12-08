@@ -15,8 +15,9 @@ dependencyResolutionManagement {
     }
 }
 
-if (providers.gradleProperty("taglibAndroid").map(String::toBooleanStrict).getOrElse(true)) {
-    include(":jni-android")
-}
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+// Keep the accessor available when Android is disabled.
+include(":jni-android")
 
 rootProject.name = "taglib"
