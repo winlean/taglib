@@ -23,7 +23,7 @@ include:
 
 main:
   push:
-    - &smoke
+    - &jvmPipeline
       name: jvm-linux-x64
       runner: !reference [.cnb-runner-medium]
       env:
@@ -37,10 +37,11 @@ main:
         - !reference [.cnb-prepare-gradle]
         - !reference [.cnb-prepare-maven]
         - !reference [.cnb-prepare-native]
-        - name: Build JNI and run JVM tests
+        - name: Build JNI, run JVM tests and compile Wasm
           script: bash scripts/ci/build.sh jvm
 
-    - name: native-linux-x64
+    - &nativePipeline
+      name: native-linux-x64
       runner: !reference [.cnb-runner-medium]
       env:
         <<: *baseEnv
@@ -54,7 +55,8 @@ main:
         - name: Build and run Kotlin Native tests
           script: bash scripts/ci/build.sh linuxX64
 
-    - name: android
+    - &androidPipeline
+      name: android
       runner: !reference [.cnb-runner-medium]
       env: *androidEnv
       docker: *docker
@@ -66,7 +68,8 @@ main:
         - name: Build Android library and verify JNI ABIs
           script: bash scripts/ci/build.sh android
 
-    - name: windows-x64
+    - &windowsPipeline
+      name: windows-x64
       runner: !reference [.cnb-runner-medium]
       env:
         <<: *baseEnv
@@ -81,7 +84,8 @@ main:
         - name: Build Windows JNI and link Native tests
           script: bash scripts/ci/windows.sh
 
-    - name: ohos-arm64
+    - &ohosPipeline
+      name: ohos-arm64
       runner: !reference [.cnb-runner-medium]
       env:
         <<: *baseEnv
@@ -95,33 +99,28 @@ main:
         - name: Build OHOS Native library and link tests
           script: bash scripts/ci/ohos.sh
 
-  api_trigger_smoke:
-    - *smoke
-
-  api_trigger_release_check:
-    - name: release-check
-      runner: !reference [.cnb-runner-medium]
-      env: &releaseEnv
-        <<: *androidEnv
-        CI_APT_PACKAGES: cmake make ninja-build binutils libstdc++6 libatomic1 libcrypt1 zlib1g
-        MAVEN_REPO_URL: !reference [.cnb-maven-repo-url]
-      docker: *docker
-      stages:
-        - !reference [.cnb-prepare-system]
-        - !reference [.cnb-prepare-gradle]
-        - !reference [.cnb-prepare-maven]
-        - !reference [.cnb-prepare-native]
-        - !reference [.cnb-prepare-windows-jni]
-        - !reference [.cnb-prepare-android]
-        - !reference [.cnb-prepare-ohos]
-        - name: Build, stage and verify all Maven artifacts
-          script: bash scripts/ci/release.sh stage 1.0.0-alpha01
+  pull_request:
+    - <<: *jvmPipeline
+      docker: &readonlyDocker
+        image: !reference [.cnb-image-jdk25]
+        volumes: !reference [.cnb-cache-volumes-readonly]
+    - <<: *nativePipeline
+      docker: *readonlyDocker
+    - <<: *androidPipeline
+      docker: *readonlyDocker
+    - <<: *windowsPipeline
+      docker: *readonlyDocker
+    - <<: *ohosPipeline
+      docker: *readonlyDocker
 
 "v*":
   tag_push:
     - name: maven-release
       runner: !reference [.cnb-runner-medium]
-      env: *releaseEnv
+      env:
+        <<: *androidEnv
+        CI_APT_PACKAGES: cmake make ninja-build binutils libstdc++6 libatomic1 libcrypt1 zlib1g
+        MAVEN_REPO_URL: !reference [.cnb-maven-repo-url]
       docker: *docker
       stages:
         - !reference [.cnb-prepare-system]

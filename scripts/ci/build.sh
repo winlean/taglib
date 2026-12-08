@@ -29,7 +29,7 @@ prepare() {
 
 verify_jvm() {
     bash scripts/ci/jvm-package.sh linuxX64
-    gradle -PtaglibAndroid=false -PtaglibNative=false :jvmTest
+    gradle -PtaglibAndroid=false -PtaglibNative=false :jvmTest :compileKotlinWasmJs
 }
 
 verify_linux() {
