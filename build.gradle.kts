@@ -143,6 +143,12 @@ tasks.matching { it.name.startsWith("publishJvmPublicationTo") }.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
     providers.gradleProperty("taglibNativeDir").orNull?.let {
         systemProperty("taglibNativeDir", it)
         inputs.files(fileTree(it) {
