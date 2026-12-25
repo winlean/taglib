@@ -89,7 +89,10 @@ class TagLibFileJvmTest {
 
     @Test
     fun readsSupplementaryUnicodeThroughHandleJni() = runBlocking {
-        val fixture = assertNotNull(javaClass.getResourceAsStream("runtime.flac"), "Missing runtime.flac fixture")
+        val fixture = assertNotNull(
+            TagLibFileJvmTest::class.java.getResourceAsStream("runtime.flac"),
+            "Missing runtime.flac fixture",
+        )
         val file = Files.createTempFile("taglib-unicode-", ".flac").toFile()
         try {
             fixture.use { file.writeBytes(it.readBytes()) }
