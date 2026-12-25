@@ -12,8 +12,8 @@ prepare() {
         release) packages+=(cmake make ninja-build binutils unzip libstdc++6 libatomic1 libcrypt1 zlib1g) ;;
         *) printf 'Unknown build target: %s\n' "${1:-}" >&2; return 2 ;;
     esac
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
+    as_root apt-get update -qq
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
     git --version
     java -version
     git submodule sync --recursive
@@ -28,7 +28,7 @@ prepare() {
 }
 
 verify_jvm() {
-    bash scripts/ci/jvm-package.sh linuxX64
+    bash .cnb/scripts/ci/jvm-package.sh linuxX64
     gradle -PtaglibAndroid=false -PtaglibNative=false :jvmTest :compileKotlinWasmJs
 }
 
@@ -89,17 +89,20 @@ install_android_sdk() {
         printf 'Prepared Android SDK is incomplete at %s; run the shared Android preparation stage\n' "${ANDROID_HOME:-<unset>}" >&2
         return 1
     fi
-    export ANDROID_HOME="$scratch/android-sdk"
+    export ANDROID_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/android-sdk"
     export ANDROID_SDK_ROOT="$ANDROID_HOME"
-    archive="$scratch/android-command-line-tools.zip"
-    printf '\n==> Install Android SDK command-line tools\n'
-    download 'https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip' "$archive"
-    printf '%s  %s\n' 004febf4fc1c08a429c3a8bb9811ce5b48c69652 "$archive" | sha1sum --check --strict
-    mkdir -p "$ANDROID_HOME/cmdline-tools"
-    unzip -q "$archive" -d "$ANDROID_HOME/cmdline-tools"
-    mv -- "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    mkdir -p "$ANDROID_HOME"
     sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-    (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses)
+    if [[ ! -x "$sdkmanager" ]]; then
+        archive="$scratch/android-command-line-tools.zip"
+        printf '\n==> Install Android SDK command-line tools\n'
+        download 'https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip' "$archive"
+        printf '%s  %s\n' 004febf4fc1c08a429c3a8bb9811ce5b48c69652 "$archive" | sha1sum --check --strict
+        mkdir -p "$ANDROID_HOME/cmdline-tools"
+        unzip -q "$archive" -d "$ANDROID_HOME/cmdline-tools"
+        mv -- "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    fi
+    (set +o pipefail; yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true)
     "$sdkmanager" --sdk_root="$ANDROID_HOME" --install \
         "platforms;android-$compile_sdk.0" \
         "build-tools;$build_tools" \

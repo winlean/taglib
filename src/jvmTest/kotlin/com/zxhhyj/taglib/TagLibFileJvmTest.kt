@@ -71,6 +71,34 @@ class TagLibFileJvmTest {
                 assertContentEquals(cover, handle.coverBytes())
                 assertEquals("image/png", handle.coverMimeType())
             }
+            val metadata = runBlocking { assertNotNull(TagLib.read(TagLibInput(fileName = file.name, path = file.absolutePath))) }
+            assertEquals("句柄测试", metadata.title)
+            assertEquals("歌手A", metadata.artist)
+            assertEquals("[00:01.00]第一句", metadata.lyrics)
+            assertEquals(1000L, metadata.durationMs)
+            assertEquals(44_100, metadata.sampleRateHz)
+            assertEquals(1, metadata.channels)
+            assertEquals(16, metadata.bitDepth)
+            val cover = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+            assertContentEquals(cover, metadata.coverBytes)
+            assertEquals("image/png", metadata.coverMimeType)
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun readsSupplementaryUnicodeThroughHandleJni() = runBlocking {
+        val fixture = assertNotNull(javaClass.getResourceAsStream("runtime.flac"), "Missing runtime.flac fixture")
+        val file = Files.createTempFile("taglib-unicode-", ".flac").toFile()
+        try {
+            fixture.use { file.writeBytes(it.readBytes()) }
+            val title = "夜曲 🎵 𠮷"
+            assertIs<TagLibWriteResult.Success>(
+                TagLib.write(TagLibInput(fileName = file.name, path = file.absolutePath), TagLibPatch(title = title)),
+            )
+            val metadata = assertNotNull(TagLib.read(TagLibInput(fileName = file.name, path = file.absolutePath)))
+            assertEquals(title, metadata.title)
         } finally {
             file.delete()
         }

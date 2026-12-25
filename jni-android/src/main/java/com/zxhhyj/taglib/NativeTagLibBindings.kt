@@ -23,4 +23,31 @@ object NativeTagLibBindings {
 
     @JvmStatic
     external fun writeMemoryNative(fileName: String, bytes: ByteArray, patchJson: String): ByteArray?
+
+    @JvmStatic
+    external fun openPathHandleNative(path: String): Long
+
+    @JvmStatic
+    external fun openMemoryHandleNative(fileName: String, bytes: ByteArray): Long
+
+    @JvmStatic
+    external fun tagTextNative(handle: Long, field: Int): String?
+
+    @JvmStatic
+    external fun tagIntNative(handle: Long, field: Int): Int
+
+    @JvmStatic
+    external fun audioIntNative(handle: Long, field: Int): Int
+
+    @JvmStatic
+    external fun propertiesTextNative(handle: Long, key: String): String?
+
+    @JvmStatic
+    external fun coverNative(handle: Long): ByteArray?
+
+    @JvmStatic
+    external fun coverMimeNative(handle: Long): String?
+
+    @JvmStatic
+    external fun closeHandleNative(handle: Long)
 }

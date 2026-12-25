@@ -1,7 +1,19 @@
 pluginManagement {
     repositories {
-        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
-        google()
+        val isGitHubActions = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+        if (!isGitHubActions) {
+            maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        }
+        google {
+            mavenContent {
+                includeGroupAndSubgroups("androidx")
+                includeGroupAndSubgroups("com.android")
+                includeGroupAndSubgroups("com.google")
+            }
+        }
+        if (isGitHubActions) {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,8 +21,20 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
-        google()
+        val isGitHubActions = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+        if (!isGitHubActions) {
+            maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        }
+        google {
+            mavenContent {
+                includeGroupAndSubgroups("androidx")
+                includeGroupAndSubgroups("com.android")
+                includeGroupAndSubgroups("com.google")
+            }
+        }
+        if (isGitHubActions) {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
+        }
         mavenCentral()
     }
 }

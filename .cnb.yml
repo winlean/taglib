@@ -38,7 +38,7 @@ main:
         - !reference [.cnb-prepare-maven]
         - !reference [.cnb-prepare-native]
         - name: Build JNI, run JVM tests and compile Wasm
-          script: bash scripts/ci/build.sh jvm
+          script: bash .cnb/scripts/ci/build.sh jvm
 
     - &nativePipeline
       name: native-linux-x64
@@ -53,7 +53,7 @@ main:
         - !reference [.cnb-prepare-maven]
         - !reference [.cnb-prepare-native]
         - name: Build and run Kotlin Native tests
-          script: bash scripts/ci/build.sh linuxX64
+          script: bash .cnb/scripts/ci/build.sh linuxX64
 
     - &androidPipeline
       name: android
@@ -66,7 +66,7 @@ main:
         - !reference [.cnb-prepare-maven]
         - !reference [.cnb-prepare-android]
         - name: Build Android library and verify JNI ABIs
-          script: bash scripts/ci/build.sh android
+          script: bash .cnb/scripts/ci/build.sh android
 
     - &windowsPipeline
       name: windows-x64
@@ -82,7 +82,7 @@ main:
         - !reference [.cnb-prepare-native]
         - !reference [.cnb-prepare-windows-jni]
         - name: Build Windows JNI and link Native tests
-          script: bash scripts/ci/windows.sh
+          script: bash .cnb/scripts/ci/windows.sh
 
     - &ohosPipeline
       name: ohos-arm64
@@ -97,7 +97,7 @@ main:
         - !reference [.cnb-prepare-maven]
         - !reference [.cnb-prepare-ohos]
         - name: Build OHOS Native library and link tests
-          script: bash scripts/ci/ohos.sh
+          script: bash .cnb/scripts/ci/ohos.sh
 
   pull_request:
     - <<: *jvmPipeline
@@ -131,4 +131,4 @@ main:
         - !reference [.cnb-prepare-android]
         - !reference [.cnb-prepare-ohos]
         - name: Build, verify and publish Maven release
-          script: bash scripts/ci/release.sh publish
+          script: bash .cnb/scripts/ci/release.sh publish

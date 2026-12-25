@@ -1,4 +1,34 @@
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.provider.Provider
+import org.gradle.api.publish.maven.MavenPom
 import java.util.Properties
+
+fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
+    name.set(artifactId)
+    description.set(
+        "Kotlin Multiplatform binding for TagLib on HarmonyOS (ohosArm64), "
+            + "sharing the common TagLib source set.",
+    )
+    url.set("https://github.com/winlean/taglib")
+    inceptionYear.set("2026")
+    licenses {
+        license {
+            name.set("MIT License")
+            url.set("https://opensource.org/licenses/MIT")
+        }
+    }
+    developers {
+        developer {
+            id.set("zxhhyj")
+            name.set("zxhhyj")
+        }
+    }
+    scm {
+        url.set("https://github.com/winlean/taglib")
+        connection.set("scm:git:https://github.com/winlean/taglib.git")
+        developerConnection.set("scm:git:ssh://git@github.com/winlean/taglib.git")
+    }
+}
 
 plugins {
     `maven-publish`
@@ -7,7 +37,12 @@ plugins {
 }
 
 group = "com.zxhhyj"
-version = providers.gradleProperty("taglibVersion").getOrElse("1.0.0-alpha01")
+version = providers.gradleProperty("taglibVersion").orNull
+    ?: providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf { providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" && it.startsWith("v") }
+        ?.removePrefix("v")
+    ?: "0.0.0"
 
 val shared = project.file("..")
 val nativeSource = shared.resolve("src/androidMain/jni")
@@ -114,6 +149,9 @@ tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
 }
 
 publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom { configurePublishedPom(provider { artifactId }) }
+    }
     repositories {
         maven {
             name = "staging"

@@ -3,15 +3,16 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/build.sh"
 
 mode=${1:-}
 registry=${MAVEN_REPO_URL-https://maven.cnb.cool/zxhhyj.com/maven/-/packages/}
-[[ "$registry" == 'https://maven.cnb.cool/zxhhyj.com/maven/-/packages/' ]] || {
-    printf 'Unexpected Maven release repository\n' >&2
-    exit 1
-}
 case "$mode" in
     stage)
-        release_version=${2:-1.0.0-alpha01}
+        release_version=${2:?stage requires a version}
+        stage_out=${3:-}
         ;;
     publish)
+        [[ "$registry" == 'https://maven.cnb.cool/zxhhyj.com/maven/-/packages/' ]] || {
+            printf 'Unexpected Maven release repository\n' >&2
+            exit 1
+        }
         [[ "${CNB_EVENT:-}" == tag_push && "${CNB_IS_TAG:-}" == true && "${CNB_REPO_SLUG:-}" == zxhhyj.com/taglib ]] || {
             printf 'Publication is restricted to tag pushes in zxhhyj.com/taglib\n' >&2
             exit 1
@@ -20,9 +21,9 @@ case "$mode" in
         [[ "${CNB_BRANCH:-}" == v* && "$(git rev-parse HEAD)" == "$CNB_COMMIT" ]] || exit 1
         release_version=${CNB_BRANCH#v}
         ;;
-    *) printf 'Usage: %s stage [version] | publish\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s stage [version] [out_dir] | publish\n' "$0" >&2; exit 2 ;;
 esac
-[[ "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]] || {
+[[ "$release_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+|-SNAPSHOT)?$ ]] || {
     printf 'Invalid release version: %s\n' "$release_version" >&2
     exit 1
 }
@@ -51,12 +52,12 @@ verify_consumers() {
     shift
     local -a common_args=("-PverificationRepo=$repository" "-PtaglibVersion=$release_version" "$@")
     printf '\n==> Verify Maven JVM/Linux/Windows/Wasm consumer\n'
-    gradle -p verification/consumer "${common_args[@]}" "-Pkotlin.user.home=$scratch/consumer-tooling" \
+    gradle -p .cnb/verification/consumer "${common_args[@]}" "-Pkotlin.user.home=$scratch/consumer-tooling" \
         "-Pkotlin.native.home=$KOTLIN_NATIVE_HOME" :jvmTest :linuxX64Test :linkDebugTestMingwX64 :compileKotlinWasmJs
     printf '\n==> Verify Maven Android consumer and packaged ABIs\n'
-    gradle -p verification/android "${common_args[@]}" verifyNativePackaging
+    gradle -p .cnb/verification/android "${common_args[@]}" verifyNativePackaging
     printf '\n==> Verify Maven OHOS consumer and link test executable\n'
-    (export KONAN_DATA_DIR="$ohos_data"; gradle -p verification/ohos "${common_args[@]}" \
+    (export KONAN_DATA_DIR="$ohos_data"; gradle -p .cnb/verification/ohos "${common_args[@]}" \
         "-Pkotlin.user.home=$scratch/ohos-consumer-tooling" "-Pkotlin.native.home=$ohos_home" :linkDebugTestOhosArm64)
 }
 
@@ -66,8 +67,8 @@ printf '\n==> Build all official Kotlin target native libraries\n'
 provision_native_toolchain all
 export KOTLIN_NATIVE_HOME="$compiler_home"
 verify_linux
-bash scripts/ci/jvm-package.sh linuxX64
-bash scripts/ci/windows.sh
+bash .cnb/scripts/ci/jvm-package.sh linuxX64
+bash .cnb/scripts/ci/windows.sh
 install_android_sdk
 
 printf '\n==> Stage all official Kotlin Maven publications\n'
@@ -77,21 +78,31 @@ gradle "${root_args[@]}" :verifyJvmNativeResources :jvmTest :linuxX64Test :linkD
     :jni-android:publishReleasePublicationToStagingRepository :publishAllPublicationsToStagingRepository
 
 printf '\n==> Stage OHOS forked Kotlin Maven publications\n'
-ohos_data="${CI_OHOS_DATA_DIR:-$scratch/ohos-konan}"
-(env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash scripts/ci/ohos.sh \
+ohos_data="${CI_OHOS_DATA_DIR:-${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/konan-ohos}"
+(env -u KOTLIN_NATIVE_HOME KONAN_DATA_DIR="$ohos_data" bash .cnb/scripts/ci/ohos.sh \
     "-PtaglibVersion=$release_version" "-PstagingRepoUrl=$staging_url" :publishAllPublicationsToStagingRepository)
 ohos_home="$ohos_data/kotlin-native-prebuilt-linux-x86_64-$(awk -F '"' '/^kotlin[[:space:]]*=/{print $2}' ohos/gradle/libs.versions.toml)"
 test -x "$ohos_home/bin/cinterop"
 
 for artifact in "${artifacts[@]}"; do
     for extension in pom module; do
-        test -s "$staging/com/zxhhyj/$artifact/$release_version/$artifact-$release_version.$extension"
+        if ! compgen -G "$staging/com/zxhhyj/$artifact/$release_version/$artifact-*.$extension" >/dev/null; then
+            printf 'Missing staged %s for %s:%s\n' "$extension" "$artifact" "$release_version" >&2
+            exit 1
+        fi
     done
 done
 verify_consumers "$staging_url" --rerun-tasks
 printf '\n==> All staged Maven variants are consumable\n'
 
-if [[ "$mode" == stage ]]; then exit 0; fi
+if [[ "$mode" == stage ]]; then
+    if [[ -n "${stage_out:-}" ]]; then
+        rm -rf "$stage_out"
+        mkdir -p "$stage_out"
+        cp -a "$staging"/. "$stage_out"/
+    fi
+    exit 0
+fi
 
 printf '\n==> Publish validated version %s to CNB Maven\n' "$release_version"
 check_version_available

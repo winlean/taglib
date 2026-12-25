@@ -1,7 +1,37 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.provider.Provider
+import org.gradle.api.publish.maven.MavenPom
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+fun MavenPom.configurePublishedPom(artifactId: Provider<String>) {
+    name.set(artifactId)
+    description.set(
+        "Kotlin Multiplatform binding for TagLib: read and write audio metadata " +
+            "across JVM, Android, wasmJs and native targets.",
+    )
+    url.set("https://github.com/winlean/taglib")
+    inceptionYear.set("2026")
+    licenses {
+        license {
+            name.set("MIT License")
+            url.set("https://opensource.org/licenses/MIT")
+        }
+    }
+    developers {
+        developer {
+            id.set("zxhhyj")
+            name.set("zxhhyj")
+        }
+    }
+    scm {
+        url.set("https://github.com/winlean/taglib")
+        connection.set("scm:git:https://github.com/winlean/taglib.git")
+        developerConnection.set("scm:git:ssh://git@github.com/winlean/taglib.git")
+    }
+}
 
 plugins {
     `maven-publish`
@@ -11,7 +41,15 @@ plugins {
 }
 
 group = "com.zxhhyj"
-version = providers.gradleProperty("taglibVersion").getOrElse("1.0.0-alpha01")
+version = providers.gradleProperty("taglibVersion").orNull
+    ?: providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf { providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" && it.startsWith("v") }
+        ?.removePrefix("v")
+    ?: providers.environmentVariable("CNB_BRANCH").orNull
+        ?.takeIf { providers.environmentVariable("CNB_IS_TAG").orNull == "true" && it.startsWith("v") }
+        ?.removePrefix("v")
+    ?: "0.0.0"
 
 val jvmNativeResources = layout.buildDirectory.dir("generated/jvmNativeResources")
 val jvmNativeFiles = mapOf(
@@ -124,6 +162,9 @@ allprojects {
     }
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {
+            publications.withType<MavenPublication>().configureEach {
+                pom { configurePublishedPom(provider { artifactId }) }
+            }
             repositories {
                 maven {
                     name = "staging"

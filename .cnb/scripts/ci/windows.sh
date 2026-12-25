@@ -41,7 +41,7 @@ jvm_dir="$root/build/native/jvm/mingwX64"
 native_dir="$root/build/native/mingwX64/lib"
 cmake -S src/androidMain/jni -B "$build_dir" -G 'Unix Makefiles' \
     -DCMAKE_BUILD_TYPE=Release -DTAGLIB_BUILD_JNI=ON -DWITH_ZLIB=ON \
-    -DCMAKE_TOOLCHAIN_FILE="$root/scripts/ci/mingwX64.cmake" \
+    -DCMAKE_TOOLCHAIN_FILE="$root/.cnb/scripts/ci/mingwX64.cmake" \
     -DKONAN_LLVM_HOME="$llvm_home" -DKONAN_MINGW_HOME="$mingw_home" \
     -DTAGLIB_JAVA_INCLUDE_DIR="$java_home/include" -DTAGLIB_JAVA_WIN32_INCLUDE_DIR="$win_jni"
 cmake --build "$build_dir" --target taglib_bridge_jni --parallel 4

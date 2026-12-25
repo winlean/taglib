@@ -155,4 +155,4 @@ private fun TagLibPayload.toMetadata(): TagLibMetadata? {
     )
 }
 
-private fun String?.nonBlankTag(): String? = this?.trim()?.trim('\u0000')?.takeIf { it.isNotBlank() }
+internal fun String?.nonBlankTag(): String? = this?.trim()?.trim('\u0000')?.takeIf { it.isNotBlank() }

@@ -18,9 +18,10 @@ elif [[ -n "${CI_OHOS_DATA_DIR:-}" ]]; then
     export KONAN_DATA_DIR="$CI_OHOS_DATA_DIR"
     prepared=true
 else
-    export KONAN_DATA_DIR="${KONAN_DATA_DIR:-$scratch/konan-data}"
+    export KONAN_DATA_DIR="${KONAN_DATA_DIR:-${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/konan-ohos}"
 fi
-if ! $prepared; then mkdir -p "$KONAN_DATA_DIR/dependencies/cache"; fi
+cache_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/ohos"
+if ! $prepared; then mkdir -p "$KONAN_DATA_DIR/dependencies/cache" "$cache_dir"; fi
 KONAN_DATA_DIR=$(realpath -- "$KONAN_DATA_DIR")
 
 fetch_checked() {
@@ -44,9 +45,15 @@ else
             exit 1
         fi
     elif [[ ! -x "$compiler_home/bin/cinterop" ]]; then
-        archive="$scratch/$compiler_name.tar.gz"
-        fetch_checked "$cpf/maven-public/org/jetbrains/kotlin/kotlin-native-prebuilt/$fork_version/kotlin-native-prebuilt-$fork_version-linux-x86_64.tar.gz" \
-            "$compiler_sha256" "$archive"
+        cached="$cache_dir/$compiler_name-$compiler_sha256.tar.gz"
+        if [[ -f "$cached" ]] && printf '%s  %s\n' "$compiler_sha256" "$cached" | sha256sum --check --status; then
+            archive="$cached"
+        else
+            archive="$scratch/$compiler_name.tar.gz"
+            fetch_checked "$cpf/maven-public/org/jetbrains/kotlin/kotlin-native-prebuilt/$fork_version/kotlin-native-prebuilt-$fork_version-linux-x86_64.tar.gz" \
+                "$compiler_sha256" "$archive"
+            cp -- "$archive" "$cached"
+        fi
         tar -xzf "$archive" --no-same-owner -C "$KONAN_DATA_DIR"
     fi
 fi
@@ -70,8 +77,14 @@ fetch_dependency() {
         return
     fi
     if [[ ! -f "$archive" ]]; then
-        fetch_checked "$cpf/file-storage/$relative" "$checksum" "$scratch/$name.tar.gz"
-        mv -- "$scratch/$name.tar.gz" "$archive"
+        if [[ -f "$cache_dir/$name.tar.gz" ]] && \
+            printf '%s  %s\n' "$checksum" "$cache_dir/$name.tar.gz" | sha256sum --check --status; then
+            cp -- "$cache_dir/$name.tar.gz" "$archive"
+        else
+            fetch_checked "$cpf/file-storage/$relative" "$checksum" "$scratch/$name.tar.gz"
+            mv -- "$scratch/$name.tar.gz" "$cache_dir/$name.tar.gz"
+            cp -- "$cache_dir/$name.tar.gz" "$archive"
+        fi
     else
         printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
     fi

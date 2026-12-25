@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: taglib-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm:
+    name: JVM & WasmJs
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_MAX_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache TagLib toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/taglib
+          key: taglib-toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'ohos/gradle/libs.versions.toml') }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install prerequisites
+        run: bash .cnb/scripts/ci/build.sh prepare jvm
+
+      - name: Build JNI, run JVM tests and compile Wasm
+        run: bash .cnb/scripts/ci/build.sh jvm
+
+  linux-native:
+    name: Linux Native (x64)
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_MAX_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache TagLib toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/taglib
+          key: taglib-toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'ohos/gradle/libs.versions.toml') }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install prerequisites
+        run: bash .cnb/scripts/ci/build.sh prepare linuxX64
+
+      - name: Build and run Linux Native tests
+        run: bash .cnb/scripts/ci/build.sh linuxX64
+
+  android:
+    name: Android & JNI ABIs
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_MAX_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache TagLib toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/taglib
+          key: taglib-toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'ohos/gradle/libs.versions.toml') }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install prerequisites
+        run: bash .cnb/scripts/ci/build.sh prepare android
+
+      - name: Build Android library and verify JNI ABIs
+        run: bash .cnb/scripts/ci/build.sh android
+
+  windows:
+    name: Windows x64 (MinGW)
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_MAX_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache TagLib toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/taglib
+          key: taglib-toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'ohos/gradle/libs.versions.toml') }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install prerequisites
+        run: bash .cnb/scripts/ci/build.sh prepare mingwX64
+
+      - name: Build Windows JNI and link Native tests
+        run: bash .cnb/scripts/ci/windows.sh
+
+  ohos:
+    name: HarmonyOS (ohosArm64)
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_MAX_WORKERS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache TagLib toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/taglib
+          key: taglib-toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'ohos/gradle/libs.versions.toml') }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install prerequisites
+        run: bash .cnb/scripts/ci/build.sh prepare ohosArm64
+
+      - name: Build OHOS Native library and link tests
+        run: bash .cnb/scripts/ci/ohos.sh

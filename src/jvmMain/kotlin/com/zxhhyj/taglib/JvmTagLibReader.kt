@@ -5,7 +5,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
-/** Android 通过 JNI 适配器调用官方 TagLib。 / Android calls official TagLib through the JNI adapter. */
+/** JVM 通过 JNI 句柄式 API 调用官方 TagLib，封面直接以原始 ByteArray 返回。 / JVM calls official TagLib through the handle JNI API, returning raw cover bytes directly. */
 internal class JvmTagLibReader : TagLibReader {
     override val available: Boolean get() = nativeLoadFailure == null
 
@@ -15,9 +15,41 @@ internal class JvmTagLibReader : TagLibReader {
         require('\u0000' !in input.fileName && input.path?.contains('\u0000') != true) {
             "TagLib input names must not contain NUL"
         }
-        val payload = NativeTagLibBindings.readNative(input.path, input.fileName, input.bytes)
-        coroutineContext.ensureActive()
-        payload?.decodeToString()?.let(::decodeTagLibPayload)
+        val handle = if (!input.path.isNullOrBlank()) {
+            NativeTagLibBindings.openPathHandleNative(input.path)
+        } else {
+            val bytes = input.bytes?.takeIf { it.isNotEmpty() } ?: return@withContext null
+            NativeTagLibBindings.openMemoryHandleNative(input.fileName, bytes)
+        }
+        if (handle == 0L) return@withContext null
+        try {
+            coroutineContext.ensureActive()
+            readMetadataFromHandle(handle)
+        } finally {
+            NativeTagLibBindings.closeHandleNative(handle)
+        }
+    }
+
+    private fun readMetadataFromHandle(handle: Long): TagLibMetadata {
+        fun property(key: String): String? = NativeTagLibBindings.propertiesTextNative(handle, key).nonBlankTag()
+        fun basic(key: String, field: Int): String? = property(key) ?: NativeTagLibBindings.tagTextNative(handle, field).nonBlankTag()
+        val coverBytes = NativeTagLibBindings.coverNative(handle)?.takeIf { it.isNotEmpty() }
+        val coverMime = if (coverBytes != null) NativeTagLibBindings.coverMimeNative(handle).nonBlankTag() else null
+        return TagLibMetadata(
+            title = basic("TITLE", 0),
+            artist = basic("ARTIST", 1),
+            album = basic("ALBUM", 2),
+            genre = basic("GENRE", 3),
+            lyrics = property("LYRICS"),
+            encoder = property("ENCODING") ?: property("ENCODER") ?: property("ENCODEDBY"),
+            durationMs = NativeTagLibBindings.audioIntNative(handle, 0).takeIf { it > 0 }?.toLong(),
+            bitrateKbps = NativeTagLibBindings.audioIntNative(handle, 1).takeIf { it > 0 },
+            sampleRateHz = NativeTagLibBindings.audioIntNative(handle, 2).takeIf { it > 0 },
+            channels = NativeTagLibBindings.audioIntNative(handle, 3).takeIf { it > 0 },
+            bitDepth = NativeTagLibBindings.audioIntNative(handle, 4).takeIf { it > 0 },
+            coverBytes = coverBytes,
+            coverMimeType = coverMime,
+        )
     }
 }
 

@@ -1,6 +1,7 @@
 #include "taglib_bridge.h"
 #include <jni.h>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <string>
 
@@ -17,6 +18,33 @@ std::string utf8(JNIEnv *env, jstring value) {
     std::string output(static_cast<std::size_t>(length), '\0');
     if(length > 0) env->GetByteArrayRegion(bytes, 0, length, reinterpret_cast<jbyte *>(output.data()));
     return output;
+}
+
+/** 用 Java 的 UTF-8 编码还原 jstring，避免 JNI modified UTF-8 损坏补充平面字符或触发 CheckJNI 中止。 */
+jstring to_jstring_utf8(JNIEnv *env, const char *value) {
+    if(!value) return nullptr;
+    const auto rawLength = std::strlen(value);
+    if(rawLength == 0) return env->NewStringUTF("");
+    if(rawLength > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) return nullptr;
+    const auto length = static_cast<jsize>(rawLength);
+    auto bytes = env->NewByteArray(length);
+    if(!bytes) return nullptr;
+    env->SetByteArrayRegion(bytes, 0, length, reinterpret_cast<const jbyte *>(value));
+    const auto stringClass = env->FindClass("java/lang/String");
+    if(!stringClass) {
+        env->DeleteLocalRef(bytes);
+        return nullptr;
+    }
+    const auto ctor = env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V");
+    const auto charset = env->NewStringUTF("UTF-8");
+    jstring result = nullptr;
+    if(ctor && charset) {
+        result = static_cast<jstring>(env->NewObject(stringClass, ctor, bytes, charset));
+    }
+    if(charset) env->DeleteLocalRef(charset);
+    env->DeleteLocalRef(stringClass);
+    env->DeleteLocalRef(bytes);
+    return result;
 }
 
 /** 把 C ABI 的 JSON 结果复制成字节数组并释放原生内存。 / Copies a C ABI JSON result into a byte array and frees the native memory. */
@@ -135,7 +163,7 @@ Java_com_zxhhyj_taglib_NativeTagLibBindings_tagTextNative(
     case 4: value = taglib_bridge_tag_comment(tag); break;
     default: break;
     }
-    return value ? env->NewStringUTF(value) : nullptr;
+    return to_jstring_utf8(env, value);
 }
 
 /** 0=year 1=track。 */
@@ -176,7 +204,7 @@ Java_com_zxhhyj_taglib_NativeTagLibBindings_propertiesTextNative(
     const auto name = utf8(env, key);
     if(!file || env->ExceptionCheck()) return nullptr;
     const char *value = taglib_bridge_properties_text(taglib_bridge_file_properties(file), name.c_str());
-    return value ? env->NewStringUTF(value) : nullptr;
+    return to_jstring_utf8(env, value);
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
@@ -186,7 +214,7 @@ Java_com_zxhhyj_taglib_NativeTagLibBindings_coverNative(
     if(!file) return nullptr;
     size_t length = 0;
     const auto *bytes = taglib_bridge_file_cover(file, &length, nullptr, 0);
-    if(!bytes || length == 0) return nullptr;
+    if(!bytes || length == 0 || length > static_cast<size_t>(std::numeric_limits<jsize>::max())) return nullptr;
     auto output = env->NewByteArray(static_cast<jsize>(length));
     if(output) env->SetByteArrayRegion(output, 0, static_cast<jsize>(length),
                                        reinterpret_cast<const jbyte *>(bytes));
@@ -201,7 +229,7 @@ Java_com_zxhhyj_taglib_NativeTagLibBindings_coverMimeNative(
     char mime[128] = {0};
     const auto *bytes = taglib_bridge_file_cover(file, nullptr, mime, sizeof(mime));
     if(!bytes || !mime[0]) return nullptr;
-    return env->NewStringUTF(mime);
+    return to_jstring_utf8(env, mime);
 }
 
 extern "C" JNIEXPORT void JNICALL

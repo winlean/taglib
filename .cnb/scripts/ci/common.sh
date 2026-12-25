@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 root=$PWD
+
+as_root() {
+    if [[ "$(id -u)" -eq 0 ]]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
 
 version() {
     local value
@@ -50,7 +58,8 @@ provision_native_toolchain() {
         esac
         archive="$scratch/$compiler_name.tar.gz"
         compiler_home="$scratch/$compiler_name"
-        export KONAN_DATA_DIR="$scratch/konan-data"
+        export KONAN_DATA_DIR="${KONAN_DATA_DIR:-${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/konan}"
+        mkdir -p "$KONAN_DATA_DIR"
         local cache_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/taglib/native-distributions"
         local cached_archive="$cache_dir/$compiler_name-$compiler_sha256.tar.gz"
         if [[ -f "$cached_archive" ]] && printf '%s  %s\n' "$compiler_sha256" "$cached_archive" | sha256sum --check --status; then
@@ -60,12 +69,12 @@ provision_native_toolchain() {
             printf '\n==> Download Kotlin/Native %s official GitHub release\n' "$kotlin_version"
             if ! download_github_release "https://github.com/JetBrains/kotlin/releases/download/v$kotlin_version/$compiler_name.tar.gz" "$archive" || \
                 ! printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict --status; then
-                printf '\n==> GitHub transfer or checksum failed; retry from Tencent Maven mirror\n'
+                printf '\n==> GitHub transfer or checksum failed; retry from Maven Central mirror\n'
                 local maven_path="org/jetbrains/kotlin/kotlin-native-prebuilt/$kotlin_version/kotlin-native-prebuilt-$kotlin_version-linux-x86_64.tar.gz"
-                if ! download "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/$maven_path" "$archive" || \
+                if ! download "https://maven-central.storage-download.googleapis.com/maven2/$maven_path" "$archive" || \
                     ! printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict --status; then
-                    printf '\n==> Tencent Maven mirror transfer or checksum failed; retry from Maven Central\n'
-                    download "https://repo.maven.apache.org/maven2/$maven_path" "$archive"
+                    printf '\n==> Google Maven Central mirror failed; retry from Maven Central\n'
+                    download "https://repo1.maven.org/maven2/$maven_path" "$archive"
                 fi
             fi
             printf '%s  %s\n' "$compiler_sha256" "$archive" | sha256sum --check --strict
