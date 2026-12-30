@@ -3,6 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
+level = "0.1.0-alpha.1"
 android-min-sdk = "29"
 android-compile-sdk = "37"
 android-build-tools = "37.0.0"
@@ -13,6 +14,12 @@ android-cmake = "3.22.1"
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+level-rule-noSwallowCancellation = { module = "com.zxhhyj:level-rule-no-swallow-cancellation", version.ref = "level" }
+level-rule-noGlobalScope = { module = "com.zxhhyj:level-rule-no-global-scope", version.ref = "level" }
+level-rule-nonCancellableCleanup = { module = "com.zxhhyj:level-rule-non-cancellable-cleanup", version.ref = "level" }
+level-rule-noCatchThrowable = { module = "com.zxhhyj:level-rule-no-catch-throwable", version.ref = "level" }
+level-rule-noDivByZero = { module = "com.zxhhyj:level-rule-no-div-by-zero", version.ref = "level" }
+level-rule-requireAndCheck = { module = "com.zxhhyj:level-rule-require-and-check", version.ref = "level" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -20,3 +27,4 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 android-library = { id = "com.android.library", version.ref = "agp" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+level = { id = "com.zxhhyj.level", version.ref = "level" }

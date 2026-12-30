@@ -41,8 +41,10 @@ public class TagLibFile internal constructor(private var handle: Long) : Closeab
 
     internal val isOpen: Boolean get() = handle != 0L
 
-    internal fun requireHandle(): Long = handle.also {
-        check(it != 0L) { "TagLib file is closed" }
+    internal fun requireHandle(): Long {
+        val current = handle
+        check(current != 0L) { "TagLib file is closed" }
+        return current
     }
 
     init {
